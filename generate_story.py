@@ -109,11 +109,11 @@ def main():
             with open(f"stories/{slug}.html", "w", encoding="utf-8") as f:
                 f.write(story_html)
 
-    # 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI
+# 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI
     cutoff = now.timestamp() - (RETENTION_DAYS * 86400)
     active_files = []
     for fname in sorted(os.listdir("stories"), key=lambda x: os.path.getmtime(f"stories/{x}"), reverse=True):
-        if not fname.endswith(".html"):
+        if not fname.endswith(".html") or fname == "index.html":
             continue
         fpath = f"stories/{fname}"
         if fname != "prime-pagine-dei-giornali.html" and os.path.getmtime(fpath) < cutoff:
