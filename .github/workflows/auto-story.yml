@@ -1,0 +1,34 @@
+name: Auto Generate Web Stories
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configura Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installa dipendenze
+        run: pip install feedparser
+
+      - name: Genera Web Stories e Sitemap
+        run: python generate_story.py
+
+      - name: Pubblica su GitHub Pages
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add stories/ sitemap.xml stories.json
+          git commit -m "Aggiornamento automatico Web Stories [skip ci]" || exit 0
+          git push
