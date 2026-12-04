@@ -48,97 +48,109 @@
   }
   </script>
 
-  <!-- Stile Grafico Moderno -->
+  <!-- Stile AMP-Safe -->
   <style amp-custom>
     amp-story {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #ffffff;
     }
 
-    /* Sfumatura superiore per barra progresso e brand */
-    .top-gradient {
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 26%);
+    amp-img.bg-cover img {
+      object-fit: cover;
+    }
+
+    /* Sfondo sfumato superiore */
+    .scrim-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 140px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 100%);
       pointer-events: none;
     }
 
-    /* Pillola brand in alto a sinistra */
-    .brand-bar {
+    /* Barra Brand in alto a sinistra */
+    .brand-header {
+      position: absolute;
+      top: 26px;
+      left: 18px;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 28px 18px 0 18px;
+      z-index: 10;
     }
 
     .brand-logo {
       border-radius: 8px;
       border: 1.5px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
       background: #ffffff;
     }
 
-    .brand-name {
+    .brand-text {
       font-size: 13.5px;
       font-weight: 700;
-      letter-spacing: 0.3px;
       color: #ffffff;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
     }
 
-    /* Contenitore inferiore con sfumatura scura profonda */
-    .bottom-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 0 22px 84px 22px;
+    /* Contenitore fissato in basso (AMP non lo sposta mai in alto) */
+    .bottom-content {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 90px 22px 86px 22px;
       background: linear-gradient(
         0deg,
         rgba(6, 9, 15, 0.98) 0%,
-        rgba(6, 9, 15, 0.92) 45%,
-        rgba(6, 9, 15, 0.55) 70%,
+        rgba(6, 9, 15, 0.92) 55%,
+        rgba(6, 9, 15, 0.55) 80%,
         rgba(6, 9, 15, 0) 100%
       );
+      z-index: 5;
     }
 
-    /* Badge categoria con colore dinamico dello script */
-    .category-badge {
-      align-self: flex-start;
+    /* Badge Categoria */
+    .badge {
+      display: inline-block;
       background-color: #0b4a9f;
       color: #ffffff;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 1.1px;
-      padding: 6px 13px;
+      padding: 6px 12px;
       border-radius: 6px;
       margin-bottom: 14px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
 
-    /* Titolo grande e leggibile in basso */
-    .story-title {
-      font-size: 30px;
+    /* Titolo Grande in Basso */
+    .title {
+      font-size: 29px;
       font-weight: 900;
-      line-height: 1.15;
+      line-height: 1.16;
       letter-spacing: -0.4px;
       color: #ffffff;
-      margin: 0 0 13px 0;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      margin: 0 0 12px 0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
     }
 
-    /* Barra colorata d'accento */
-    .accent-divider {
-      width: 48px;
+    /* Linea d'accento colorata */
+    .divider {
+      width: 46px;
       height: 4px;
       background-color: #0b4a9f;
       border-radius: 2px;
-      margin-bottom: 13px;
+      margin-bottom: 12px;
     }
 
-    /* Testo descrittivo più grande in basso */
-    .story-summary {
-      font-size: 17px;
+    /* Descrizione Grande e Leggibile */
+    .summary {
+      font-size: 16.5px;
       font-weight: 400;
-      line-height: 1.48;
+      line-height: 1.46;
       color: rgba(255, 255, 255, 0.94);
       margin: 0 0 14px 0;
       display: -webkit-box;
@@ -147,12 +159,12 @@
       overflow: hidden;
     }
 
-    /* Data articolo */
-    .story-meta {
-      font-size: 13px;
+    /* Data */
+    .date {
+      display: block;
+      font-size: 12.5px;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.68);
-      letter-spacing: 0.3px;
+      color: rgba(255, 255, 255, 0.65);
     }
   </style>
 </head>
@@ -179,24 +191,22 @@
       </script>
     </amp-analytics>
 
-    <!-- SCHERMATA PRINCIPALE -->
+    <!-- SCHERMATA UNICA -->
     <amp-story-page id="main">
-      <!-- Immagine di sfondo a schermo intero -->
+      <!-- Layer 1: Immagine di sfondo a schermo intero (layout="fill" obbligatorio) -->
       <amp-story-grid-layer template="fill">
-        <amp-img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjx4yzLBA6W4TH9I5uARV30RDk2ln4Z_G85nXBVM2kYcZB-MnakbIqwzOyO0dU9tU-odaDh1g-SX0TxjYrwUwdcuSTlYt7ZAj5t9RFhMkw4qaaHxa-ZqKGTceEY6GFhyphenhyphenRi9Q7tPMjZLA4dO35jOn9hesKa7crFgPtE-AHKKE6HGM7W7iqXh6SBImGeiTd4/s1600/NUOVE%20GRAFICHE%20SITO%20%281%29.png"
-          width="720"
-          height="1280"
-          layout="responsive"
+        <amp-img class="bg-cover"
+          src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjx4yzLBA6W4TH9I5uARV30RDk2ln4Z_G85nXBVM2kYcZB-MnakbIqwzOyO0dU9tU-odaDh1g-SX0TxjYrwUwdcuSTlYt7ZAj5t9RFhMkw4qaaHxa-ZqKGTceEY6GFhyphenhyphenRi9Q7tPMjZLA4dO35jOn9hesKa7crFgPtE-AHKKE6HGM7W7iqXh6SBImGeiTd4/s1600/NUOVE%20GRAFICHE%20SITO%20%281%29.png"
+          layout="fill"
           alt="DIRETTA Elezioni Spagna 2026: affluenza record, risultati e spoglio in tempo reale">
         </amp-img>
       </amp-story-grid-layer>
 
-      <!-- Sfumatura superiore -->
-      <amp-story-grid-layer template="fill" class="top-gradient"></amp-story-grid-layer>
-
-      <!-- Intestazione Brand -->
+      <!-- Layer 2: Elementi posizionati in alto e in basso -->
       <amp-story-grid-layer template="vertical">
-        <div class="brand-bar">
+        <div class="scrim-top"></div>
+
+        <div class="brand-header">
           <amp-img class="brand-logo"
             src="https://static.brunorachiele.it/logo.png"
             width="28"
@@ -204,23 +214,22 @@
             layout="fixed"
             alt="brunorachiele.it">
           </amp-img>
-          <span class="brand-name">brunorachiele.it</span>
+          <span class="brand-text">brunorachiele.it</span>
         </div>
-      </amp-story-grid-layer>
 
-      <!-- Contenuto Testuale in Basso (Grande e Leggibile) -->
-      <amp-story-grid-layer template="fill" class="bottom-card">
-        <span class="category-badge" animate-in="fade-in" animate-in-duration="0.4s">
-          Notizie
-        </span>
-        <h1 class="story-title" animate-in="fly-in-bottom" animate-in-duration="0.5s">
-          DIRETTA Elezioni Spagna 2026: affluenza record, risultati e spoglio in tempo reale
-        </h1>
-        <div class="accent-divider" animate-in="fade-in" animate-in-delay="0.2s"></div>
-        <p class="story-summary" animate-in="fly-in-bottom" animate-in-duration="0.6s" animate-in-delay="0.1s">
-          
-        </p>
-        <span class="story-meta">4 Dicembre 2026</span>
+        <div class="bottom-content">
+          <span class="badge" animate-in="fade-in" animate-in-duration="0.4s">
+            Notizie
+          </span>
+          <h1 class="title" animate-in="fly-in-bottom" animate-in-duration="0.5s">
+            DIRETTA Elezioni Spagna 2026: affluenza record, risultati e spoglio in tempo reale
+          </h1>
+          <div class="divider"></div>
+          <p class="summary" animate-in="fly-in-bottom" animate-in-duration="0.6s" animate-in-delay="0.1s">
+            
+          </p>
+          <span class="date">4 Dicembre 2026</span>
+        </div>
       </amp-story-grid-layer>
 
       <!-- Pulsante Swipe-Up verso l'articolo completo -->
