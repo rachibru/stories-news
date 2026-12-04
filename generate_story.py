@@ -30,17 +30,32 @@ def clean_summary(raw_html):
     text = re.sub(r'<[^>]+>', ' ', raw_html)
     text = html.unescape(text)
     text = re.sub(r'\s+', ' ', text).strip()
-    return (text[:175] + "...") if len(text) > 178 else text
+    return (text[:210] + "...") if len(text) > 213 else text
 
-def get_bg_and_tag(title):
+def get_style_by_title(title):
     t = title.lower()
     if "sondagg" in t:
-        return BG_MAP["sondaggi"], "Sondaggi"
+        return BG_MAP["sondaggi"], "Sondaggi", "#dc2626"
     elif "rassegna" in t:
-        return BG_MAP["rassegna"], "Rassegna Stampa"
+        return BG_MAP["rassegna"], "Rassegna Stampa", "#0b4a9f"
     elif "prima pagina" in t or "prime pagine" in t:
-        return BG_MAP["primepagine"], "Prime Pagine"
-    return BG_MAP["generico"], "Notizie"
+        return BG_MAP["primepagine"], "Prime Pagine", "#047857"
+    return BG_MAP["generico"], "Notizie", "#0b4a9f"
+
+def extract_post_image(entry, fallback_bg):
+    # Cerca eventuali immagini nel feed RSS escludendo loghi piccoli o icone
+    raw_content = entry.get("summary", "")
+    if "content" in entry and entry.content:
+        raw_content += " " + entry.content[0].get("value", "")
+    matches = re.findall(r'<img[^>]+src=["\']([^"\']+\.(?:jpg|jpeg|png|webp))["\']', raw_content, re.I)
+    for img_url in matches:
+        if any(skip in img_url.lower() for skip in ["logo", "icon", "favicon", "badge", "s72-c"]):
+            continue
+        # Converte eventuali miniature Blogger in alta risoluzione
+        img_url = re.sub(r'/s\d+(-c)?/', '/s1600/', img_url)
+        img_url = re.sub(r'/w\d+-h\d+(-c)?/', '/s1600/', img_url)
+        return img_url
+    return fallback_bg
 
 def main():
     with open("story_template.html", "r", encoding="utf-8") as f:
@@ -58,9 +73,10 @@ def main():
         .replace("{{TITOLO_POST}}", "Prime Pagine dei Giornali di Oggi")
         .replace("{{LINK_POST}}", "https://www.brunorachiele.it/p/prime-pagine-dei-giornali.html")
         .replace("{{URL_STORIA}}", pp_url)
-        .replace("{{DESCRIZIONE_POST}}", "Sfoglia tutte le prime pagine dei principali quotidiani nazionali e sportivi in edicola oggi.")
+        .replace("{{DESCRIZIONE_POST}}", "Sfoglia tutte le prime pagine dei principali quotidiani nazionali, economici e sportivi in edicola oggi.")
         .replace("{{DATA_POST}}", date_it)
         .replace("{{CATEGORIA_TAG}}", "Prime Pagine")
+        .replace("{{ACCENT_COLOR}}", "#047857")
         .replace("{{IMMAGINE_BG}}", BG_MAP["primepagine"])
     )
     with open(f"stories/{pp_slug}.html", "w", encoding="utf-8") as f:
@@ -75,7 +91,8 @@ def main():
             summary = html.escape(clean_summary(entry.get("summary", entry.title)))
             slug = clean_slug(entry.title)
             story_url = f"{SITE_DOMAIN}/stories/{slug}.html"
-            bg_url, tag_label = get_bg_and_tag(entry.title)
+            default_bg, tag_label, accent_color = get_style_by_title(entry.title)
+            final_bg = extract_post_image(entry, default_bg)
 
             story_html = (
                 template
@@ -85,13 +102,14 @@ def main():
                 .replace("{{DESCRIZIONE_POST}}", summary)
                 .replace("{{DATA_POST}}", date_it)
                 .replace("{{CATEGORIA_TAG}}", tag_label)
-                .replace("{{IMMAGINE_BG}}", bg_url)
+                .replace("{{ACCENT_COLOR}}", accent_color)
+                .replace("{{IMMAGINE_BG}}", final_bg)
             )
 
             with open(f"stories/{slug}.html", "w", encoding="utf-8") as f:
                 f.write(story_html)
 
-    # 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI (preservando sempre le Prime Pagine)
+    # 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI
     cutoff = now.timestamp() - (RETENTION_DAYS * 86400)
     active_files = []
     for fname in sorted(os.listdir("stories"), key=lambda x: os.path.getmtime(f"stories/{x}"), reverse=True):
@@ -103,7 +121,7 @@ def main():
         else:
             active_files.append(fname)
 
-    # 4. GENERAZIONE SITEMAP.XML PER GOOGLE SEARCH CONSOLE
+    # 4. GENERAZIONE SITEMAP.XML
     urls_xml = []
     for fname in active_files:
         lastmod = datetime.datetime.fromtimestamp(os.path.getmtime(f"stories/{fname}"), tz=datetime.timezone.utc).strftime("%Y-%m-%d")
@@ -113,7 +131,7 @@ def main():
     with open("sitemap.xml", "w", encoding="utf-8") as f:
         f.write(sitemap)
 
-    # 5. GENERAZIONE STORIES.JSON PER IL CAROSELLO SU BLOGGER
+    # 5. GENERAZIONE STORIES.JSON
     latest_items = [
         {
             "title": "Prime Pagine dei Giornali di Oggi",
@@ -127,13 +145,13 @@ def main():
         for entry in feed.entries[:8]:
             slug = clean_slug(entry.title)
             if os.path.exists(f"stories/{slug}.html"):
-                bg_url, tag_label = get_bg_and_tag(entry.title)
+                default_bg, tag_label, _ = get_style_by_title(entry.title)
                 latest_items.append({
                     "title": entry.title.strip(),
                     "tag": tag_label,
                     "story_url": f"{SITE_DOMAIN}/stories/{slug}.html",
                     "article_url": entry.link.strip(),
-                    "cover": bg_url
+                    "cover": extract_post_image(entry, default_bg)
                 })
 
     with open("stories.json", "w", encoding="utf-8") as f:
