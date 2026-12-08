@@ -32,6 +32,6 @@ jobs:
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add stories/ sitemap.xml stories.json last_indexnow_stories.txt
+          git add index.html stories/ sitemap.xml stories.json last_indexnow_stories.txt
           git commit -m "Aggiornamento automatico Web Stories + IndexNow [skip ci]" || exit 0
           git push
