@@ -109,7 +109,7 @@ def main():
             with open(f"stories/{slug}.html", "w", encoding="utf-8") as f:
                 f.write(story_html)
 
-# 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI
+    # 3. PULIZIA FILE PIU VECCHI DI 45 GIORNI
     cutoff = now.timestamp() - (RETENTION_DAYS * 86400)
     active_files = []
     for fname in sorted(os.listdir("stories"), key=lambda x: os.path.getmtime(f"stories/{x}"), reverse=True):
@@ -156,6 +156,216 @@ def main():
 
     with open("stories.json", "w", encoding="utf-8") as f:
         json.dump(latest_items, f, ensure_ascii=False, indent=2)
+
+    # 6. GENERAZIONE PAGINA INDICE SEO (index.html e stories/index.html)
+    cards_html = []
+    for item in latest_items:
+        tag_esc = html.escape(item["tag"])
+        title_esc = html.escape(item["title"])
+        cards_html.append(f"""
+        <article class="card">
+          <a href="{item['story_url']}" title="{title_esc}">
+            <div class="thumb">
+              <img src="{item['cover']}" alt="{title_esc}" loading="lazy">
+              <span class="tag">{tag_esc}</span>
+            </div>
+            <h2>{title_esc}</h2>
+          </a>
+        </article>""")
+
+    archive_links = []
+    for fname in active_files:
+        slug_label = fname.replace(".html", "").replace("-", " ").title()
+        archive_links.append(f'<li><a href="{SITE_DOMAIN}/stories/{fname}">{html.escape(slug_label)}</a></li>')
+
+    index_page = f"""<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Web Stories | Bruno Rachiele</title>
+  <meta name="description" content="Tutte le Web Stories, le Prime Pagine dei giornali, i sondaggi politici e le ultime notizie di brunorachiele.it in formato visivo.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="{SITE_DOMAIN}/">
+
+  <!-- Google tag (gtag.js) - Stream: Storie Web (16479178766) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-088DJKTTRJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+    gtag('config', 'G-088DJKTTRJ');
+  </script>
+
+  <style>
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0b0f19;
+      color: #f8fafc;
+    }}
+    header {{
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }}
+    .brand {{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }}
+    .brand img {{
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #fff;
+    }}
+    .brand span {{
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }}
+    .back-btn {{
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+    }}
+    main {{
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 50px;
+    }}
+    h1 {{
+      font-size: 26px;
+      font-weight: 900;
+      margin: 0 0 8px;
+    }}
+    .subtitle {{
+      color: #94a3b8;
+      font-size: 15px;
+      margin: 0 0 26px;
+    }}
+    .grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 18px;
+    }}
+    .card {{
+      background: #131a2a;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }}
+    .card:hover {{
+      transform: translateY(-4px);
+      border-color: #e63946;
+    }}
+    .card a {{
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }}
+    .thumb {{
+      position: relative;
+      aspect-ratio: 9 / 16;
+      background: #1e293b;
+      overflow: hidden;
+    }}
+    .thumb img {{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }}
+    .tag {{
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(11, 74, 159, 0.92);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }}
+    .card h2 {{
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0;
+      padding: 14px;
+      color: #f1f5f9;
+    }}
+    .archive {{
+      margin-top: 44px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }}
+    .archive h3 {{
+      font-size: 16px;
+      margin: 0 0 12px;
+      color: #cbd5e1;
+    }}
+    .archive ul {{
+      columns: 2;
+      padding-left: 18px;
+      margin: 0;
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.8;
+    }}
+    .archive a {{
+      color: #93c5fd;
+      text-decoration: none;
+    }}
+    .archive a:hover {{
+      text-decoration: underline;
+    }}
+    @media (max-width: 600px) {{
+      .archive ul {{ columns: 1; }}
+    }}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://www.brunorachiele.it">
+      <img src="https://static.brunorachiele.it/logo.png" alt="brunorachiele.it">
+      <span>brunorachiele.it</span>
+    </a>
+    <a class="back-btn" href="https://www.brunorachiele.it">← Torna al Blog</a>
+  </header>
+  <main>
+    <h1>Web Stories</h1>
+    <p class="subtitle">Le notizie principali, le prime pagine e i sondaggi in formato visivo.</p>
+    <section class="grid">
+      {"".join(cards_html)}
+    </section>
+    <section class="archive">
+      <h3>Archivio Storie Recenti</h3>
+      <ul>
+        {"".join(archive_links)}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>"""
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(index_page)
+    with open("stories/index.html", "w", encoding="utf-8") as f:
+        f.write(index_page)
 
 if __name__ == "__main__":
     main()
