@@ -43,7 +43,6 @@ def get_style_by_title(title):
     return BG_MAP["generico"], "Notizie", "#0b4a9f"
 
 def extract_post_image(entry, fallback_bg):
-    # Cerca eventuali immagini nel feed RSS escludendo loghi piccoli o icone
     raw_content = entry.get("summary", "")
     if "content" in entry and entry.content:
         raw_content += " " + entry.content[0].get("value", "")
@@ -51,7 +50,6 @@ def extract_post_image(entry, fallback_bg):
     for img_url in matches:
         if any(skip in img_url.lower() for skip in ["logo", "icon", "favicon", "badge", "s72-c"]):
             continue
-        # Converte eventuali miniature Blogger in alta risoluzione
         img_url = re.sub(r'/s\d+(-c)?/', '/s1600/', img_url)
         img_url = re.sub(r'/w\d+-h\d+(-c)?/', '/s1600/', img_url)
         return img_url
@@ -64,6 +62,7 @@ def main():
     os.makedirs("stories", exist_ok=True)
     now = datetime.datetime.now(datetime.timezone.utc)
     date_it = f"{now.day} {MESI_IT[now.month]} {now.year}"
+    date_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # 1. GENERAZIONE AUTOMATICA PAGINA STATICA PRIME PAGINE
     pp_slug = "prime-pagine-dei-giornali"
@@ -75,6 +74,7 @@ def main():
         .replace("{{URL_STORIA}}", pp_url)
         .replace("{{DESCRIZIONE_POST}}", "Sfoglia tutte le prime pagine dei principali quotidiani nazionali, economici e sportivi in edicola oggi.")
         .replace("{{DATA_POST}}", date_it)
+        .replace("{{DATA_ISO}}", date_iso)
         .replace("{{CATEGORIA_TAG}}", "Prime Pagine")
         .replace("{{ACCENT_COLOR}}", "#047857")
         .replace("{{IMMAGINE_BG}}", BG_MAP["primepagine"])
@@ -94,6 +94,11 @@ def main():
             default_bg, tag_label, accent_color = get_style_by_title(entry.title)
             final_bg = extract_post_image(entry, default_bg)
 
+            entry_iso = date_iso
+            if getattr(entry, "published_parsed", None):
+                entry_dt = datetime.datetime(*entry.published_parsed[:6], tzinfo=datetime.timezone.utc)
+                entry_iso = entry_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
             story_html = (
                 template
                 .replace("{{TITOLO_POST}}", title)
@@ -101,6 +106,7 @@ def main():
                 .replace("{{URL_STORIA}}", story_url)
                 .replace("{{DESCRIZIONE_POST}}", summary)
                 .replace("{{DATA_POST}}", date_it)
+                .replace("{{DATA_ISO}}", entry_iso)
                 .replace("{{CATEGORIA_TAG}}", tag_label)
                 .replace("{{ACCENT_COLOR}}", accent_color)
                 .replace("{{IMMAGINE_BG}}", final_bg)
@@ -182,10 +188,24 @@ def main():
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <title>Web Stories | Bruno Rachiele</title>
+  <title>Web Stories | brunorachiele.it</title>
   <meta name="description" content="Tutte le Web Stories, le Prime Pagine dei giornali, i sondaggi politici e le ultime notizie di brunorachiele.it in formato visivo.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:site_name" content="brunorachiele.it">
   <link rel="canonical" href="{SITE_DOMAIN}/">
+  <link rel="icon" type="image/png" href="https://static.brunorachiele.it/logo.png">
+  <link rel="apple-touch-icon" href="https://static.brunorachiele.it/logo.png">
+
+  <!-- Nome Sito su Google Search (brunorachiele.it) -->
+  <script type="application/ld+json">
+  {{
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "brunorachiele.it",
+    "alternateName": ["Bruno Rachiele", "stories.brunorachiele.it"],
+    "url": "https://stories.brunorachiele.it/"
+  }}
+  </script>
 
   <!-- Google tag (gtag.js) - Stream: Storie Web (16479178766) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-088DJKTTRJ"></script>
