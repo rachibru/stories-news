@@ -127,15 +127,14 @@ def main():
         else:
             active_files.append(fname)
 
-    # 4. GENERAZIONE SITEMAP.XML
-    urls_xml = []
+   # 4. GENERAZIONE SITEMAP.XML
+    today_str = now.strftime("%Y-%m-%d")
+    urls_xml = [
+        f"  <url><loc>{SITE_DOMAIN}/</loc><lastmod>{today_str}</lastmod></url>"
+    ]
     for fname in active_files:
         lastmod = datetime.datetime.fromtimestamp(os.path.getmtime(f"stories/{fname}"), tz=datetime.timezone.utc).strftime("%Y-%m-%d")
         urls_xml.append(f"  <url><loc>{SITE_DOMAIN}/stories/{fname}</loc><lastmod>{lastmod}</lastmod></url>")
-
-    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls_xml) + "\n</urlset>"
-    with open("sitemap.xml", "w", encoding="utf-8") as f:
-        f.write(sitemap)
 
     # 5. GENERAZIONE STORIES.JSON
     latest_items = [
